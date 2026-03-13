@@ -17,12 +17,14 @@ function InnerEditor({ defaultValue, onChange }: InnerEditorProps) {
   const onChangeRef = useRef(onChange)
   onChangeRef.current = onChange
 
+  const defaultValueRef = useRef(defaultValue)
+
   useEditor((root) => {
     return Editor.make()
       .config(nord)
       .config((ctx) => {
         ctx.set(rootCtx, root)
-        ctx.set(defaultValueCtx, defaultValue)
+        ctx.set(defaultValueCtx, defaultValueRef.current)
         ctx.get(listenerCtx).markdownUpdated((_ctx, markdown) => {
           onChangeRef.current(markdown)
         })
@@ -30,7 +32,7 @@ function InnerEditor({ defaultValue, onChange }: InnerEditorProps) {
       .use(commonmark)
       .use(gfm)
       .use(listener)
-  }, [defaultValue])
+  }, [])
 
   return <Milkdown />
 }
