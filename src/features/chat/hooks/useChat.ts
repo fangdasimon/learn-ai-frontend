@@ -42,6 +42,17 @@ export function useChat({ conversationId, onConversationCreated }: UseChatOption
         if (event.type === 'meta') {
           activeConvId = event.conversationId
           onConversationCreated(event.conversationId)
+        } else if (event.type === 'error') {
+          // 后端返回的结构化错误
+          const errorMsg: ChatMessage = {
+            id: Date.now() + 1,
+            conversationId: activeConvId || 0,
+            role: 'assistant',
+            content: `${event.message}`,
+            createdAt: new Date().toISOString(),
+          }
+          setMessages((prev) => [...prev, errorMsg])
+          setStreamingContent('')
         } else {
           fullContent += event.content
           setStreamingContent(fullContent)

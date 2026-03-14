@@ -16,10 +16,20 @@ export const chatApi = {
  * SSE 流式对话（POST /notes/chat 使用 @Sse 装饰器）
  * 浏览器 EventSource 仅支持 GET，所以用 Fetch + ReadableStream
  */
+export interface StreamError {
+  type: 'error'
+  error: string
+  message: string
+}
+
 export async function* streamChat(
   question: string,
   conversationId?: number,
-): AsyncGenerator<{ type: 'meta'; conversationId: number } | { type: 'text'; content: string }> {
+): AsyncGenerator<
+  | { type: 'meta'; conversationId: number }
+  | { type: 'text'; content: string }
+  | StreamError
+> {
   const authStorage = localStorage.getItem('auth-storage')
   let token = ''
   if (authStorage) {
@@ -87,11 +97,15 @@ export async function* streamChat(
         break
       }
 
-      // 尝试解析元数据消息（第一条：{"conversationId":10,"isFirst":true}）
+      // 尝试解析 JSON 消息（元数据或错误）
       try {
-        const meta = JSON.parse(innerData)
-        if (meta.conversationId !== undefined) {
-          yield { type: 'meta', conversationId: meta.conversationId }
+        const parsed = JSON.parse(innerData)
+        if (parsed.conversationId !== undefined) {
+          yield { type: 'meta', conversationId: parsed.conversationId }
+          continue
+        }
+        if (parsed.error) {
+          yield { type: 'error', error: parsed.error, message: parsed.message || '未知错误' }
           continue
         }
       } catch {
